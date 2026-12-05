@@ -26,11 +26,18 @@ def main() -> None:
     assert len(LINE.split()) < 15, f"line is {len(LINE.split())} words"
     assert LINE.strip() == LINE
     assert "Nightshift" in LINE and "x402" in LINE and "on-chain" in LINE
+    # The committed entry.txt ends with a newline (POSIX text file), so
+    # the program writes the same trailing newline: its output must be
+    # byte-identical to entry.txt, not just the same line of text.
+    expected = (LINE + "\n").encode("utf-8")
     out_dir = Path(os.environ.get("OUTPUT_DIR", "/output"))
     out_dir.mkdir(parents=True, exist_ok=True)
     target = out_dir / "entry.txt"
-    target.write_text(LINE, encoding="utf-8")
-    print(f"wrote {len(LINE)} chars to {target}")
+    target.write_bytes(expected)
+    # Verify the write round-trips byte-identically before reporting
+    # success, so a truncated or failed write can never pass silently.
+    assert target.read_bytes() == expected, "entry.txt does not match LINE"
+    print(f"wrote {len(expected)} bytes to {target}")
 
 
 if __name__ == "__main__":
